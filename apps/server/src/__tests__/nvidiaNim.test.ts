@@ -1,0 +1,168 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  createProviderResolver,
+  DEFAULT_NIM_BASE_URL,
+  DEFAULT_NIM_EMBED_MODEL,
+  DEFAULT_NIM_MODEL,
+  NvidiaNimEmbeddingAdapter,
+  NvidiaNimLlmAdapter,
+  ProviderUpstreamError,
+} from '../adapters/llmProviders.js';
+import { createApp } from '../app.js';
+
+function createSseStream(chunks: string[]): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) {
+        controller.enqueue(encoder.encode(chunk));
+      }
+      controller.close();
+    },
+  });
+}
+
+describe('NVIDIA NIM provider (NIM-01)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('fails fast with 400 PROVIDER_NOT_CONFIGURED when NVIDIA_API_KEY is missing', async () => {
+    const { app } = createApp({
+      env: {
+        KAIRO_DEFAULT_PROVIDER: 'mock',
+        NVIDIA_API_KEY: '',
+        mockChunkDelayMs: 0,
+      },
+    });
+
+    const res = await app.request('/api/v1/chat/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: 'sess-nim-missing',
+        message: 'Hello NIM',
+        provider: 'nvidia-nim',
+      }),
+    });
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string; message: string };
+    expect(body.code).toBe('PROVIDER_NOT_CONFIGURED');
+    expect(body.message).not.toContain('NVIDIA_API_KEY');
+  });
+
+  it('resolves nvidia-nim provider with defaults and streams SSE chat completions', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        createSseStream([
+          'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n',
+          'data: {"choices":[{"delta":{"content":" from NIM"}}]}\n\n',
+          'data: [DONE]\n\n',
+        ]),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const resolver = createProviderResolver({
+      NVIDIA_API_KEY: 'nvapi-test-key',
+    });
+    const resolved = resolver('nvidia-nim');
+
+    expect(resolved.provider).toBe('nvidia-nim');
+    expect(resolved.llm).toBeInstanceOf(NvidiaNimLlmAdapter);
+    expect(resolved.embedding).toBeInstanceOf(NvidiaNimEmbeddingAdapter);
+
+    const tokens: string[] = [];
+    for await (const delta of resolved.llm.streamChat({
+      systemPrompt: 'Be concise.',
+      messages: [{ role: 'user', content: 'Hi' }],
+    })) {
+      tokens.push(delta);
+    }
+
+    expect(tokens.join('')).toBe('Hello from NIM');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe(`${DEFAULT_NIM_BASE_URL}/chat/completions`);
+    expect(init?.method).toBe('POST');
+    expect(init?.headers).toEqual({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer nvapi-test-key',
+    });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      model: DEFAULT_NIM_MODEL,
+      stream: true,
+      messages: [
+        { role: 'system', content: 'Be concise.' },
+        { role: 'user', content: 'Hi' },
+      ],
+    });
+  });
+
+  it('embeds texts via /embeddings with input_type query or passage and custom overrides', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: [
+            { index: 1, embedding: [0.3, 0.4] },
+            { index: 0, embedding: [0.1, 0.2] },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const resolver = createProviderResolver({
+      NVIDIA_API_KEY: 'nvapi-test-key',
+      KAIRO_NIM_BASE_URL: 'https://custom-nim.example.com/v1/',
+      KAIRO_NIM_EMBED_MODEL: 'nvidia/custom-embed',
+    });
+    const resolved = resolver('nvidia-nim');
+    const embedAdapter = resolved.embedding as NvidiaNimEmbeddingAdapter;
+
+    expect(await embedAdapter.embed([])).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const vectors = await embedAdapter.embed(['first', 'second'], 'passage');
+    expect(vectors).toEqual([
+      [0.1, 0.2],
+      [0.3, 0.4],
+    ]);
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('https://custom-nim.example.com/v1/embeddings');
+    expect(init?.headers).toEqual({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer nvapi-test-key',
+    });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      model: 'nvidia/custom-embed',
+      input: ['first', 'second'],
+      input_type: 'passage',
+    });
+  });
+
+  it('throws ProviderUpstreamError when NVIDIA NIM returns an error status', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response('rate limited', { status: 429 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const llm = new NvidiaNimLlmAdapter('nvapi-test-key');
+    await expect(async () => {
+      for await (const _ of llm.streamChat({
+        systemPrompt: 'sys',
+        messages: [{ role: 'user', content: 'hi' }],
+      })) {
+        // no-op
+      }
+    }).rejects.toBeInstanceOf(ProviderUpstreamError);
+
+    const embedder = new NvidiaNimEmbeddingAdapter('nvapi-test-key', DEFAULT_NIM_EMBED_MODEL);
+    await expect(embedder.embed(['hello'])).rejects.toBeInstanceOf(ProviderUpstreamError);
+  });
+});

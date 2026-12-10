@@ -328,6 +328,103 @@ export class OllamaEmbeddingAdapter implements EmbeddingAdapter {
   }
 }
 
+export const DEFAULT_NIM_BASE_URL = 'https://integrate.api.nvidia.com/v1';
+export const DEFAULT_NIM_MODEL = 'meta/llama-3.3-70b-instruct';
+export const DEFAULT_NIM_EMBED_MODEL = 'nvidia/llama-3.2-nv-embedqa-1b-v1';
+
+export class NvidiaNimLlmAdapter implements LLMProviderAdapter {
+  private readonly normalizedBaseUrl: string;
+
+  constructor(
+    private readonly apiKey: string,
+    private readonly model = DEFAULT_NIM_MODEL,
+    baseUrl = DEFAULT_NIM_BASE_URL
+  ) {
+    this.normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  }
+
+  async *streamChat(params: {
+    systemPrompt: string;
+    messages: HistoryTurn[];
+    signal?: AbortSignal;
+  }): AsyncIterable<string> {
+    const res = await fetch(`${this.normalizedBaseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        stream: true,
+        messages: [
+          { role: 'system', content: params.systemPrompt },
+          ...params.messages.map((m) => ({ role: m.role, content: m.content })),
+        ],
+      }),
+      signal: params.signal,
+    });
+
+    if (!res.ok || !res.body) {
+      throw new ProviderUpstreamError(res.status, `NVIDIA NIM upstream error (${res.status}).`);
+    }
+
+    for await (const line of iterateNdjsonOrSseLines(res.body, params.signal)) {
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (payload === '[DONE]') return;
+      try {
+        const parsed = JSON.parse(payload) as {
+          choices?: Array<{ delta?: { content?: string } }>;
+        };
+        const delta = parsed.choices?.[0]?.delta?.content;
+        if (delta) yield delta;
+      } catch {
+        // Ignore malformed SSE keepalive frames
+      }
+    }
+  }
+}
+
+export class NvidiaNimEmbeddingAdapter implements EmbeddingAdapter {
+  private readonly normalizedBaseUrl: string;
+
+  constructor(
+    private readonly apiKey: string,
+    private readonly model = DEFAULT_NIM_EMBED_MODEL,
+    baseUrl = DEFAULT_NIM_BASE_URL,
+    private readonly defaultInputType: 'query' | 'passage' = 'query'
+  ) {
+    this.normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  }
+
+  async embed(
+    texts: string[],
+    inputType: 'query' | 'passage' = this.defaultInputType
+  ): Promise<number[][]> {
+    if (texts.length === 0) return [];
+    const res = await fetch(`${this.normalizedBaseUrl}/embeddings`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        input: texts,
+        input_type: inputType,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new ProviderUpstreamError(res.status, `NVIDIA NIM embedding error (${res.status}).`);
+    }
+
+    const json = (await res.json()) as { data: Array<{ embedding: number[]; index: number }> };
+    return json.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
+  }
+}
+
 export interface ServerEnvConfig {
   KAIRO_DEFAULT_PROVIDER?: string;
   KAIRO_FALLBACK_PROVIDER?: string;
@@ -343,6 +440,10 @@ export interface ServerEnvConfig {
   KAIRO_GEMINI_MODEL?: string;
   OLLAMA_BASE_URL?: string;
   KAIRO_OLLAMA_MODEL?: string;
+  NVIDIA_API_KEY?: string;
+  KAIRO_NIM_BASE_URL?: string;
+  KAIRO_NIM_MODEL?: string;
+  KAIRO_NIM_EMBED_MODEL?: string;
   mockChunkDelayMs?: number;
 }
 
@@ -361,7 +462,8 @@ function isModelProvider(val: string | undefined): val is ModelProvider {
     val === 'openai' ||
     val === 'anthropic' ||
     val === 'gemini' ||
-    val === 'ollama'
+    val === 'ollama' ||
+    val === 'nvidia-nim'
   );
 }
 
@@ -408,6 +510,23 @@ function buildAdapterForProvider(
         ),
         embedding: new OllamaEmbeddingAdapter(env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434'),
       };
+    case 'nvidia-nim': {
+      const key = env.NVIDIA_API_KEY?.trim();
+      if (!key) return null;
+      const baseUrl = env.KAIRO_NIM_BASE_URL?.trim() || DEFAULT_NIM_BASE_URL;
+      return {
+        llm: new NvidiaNimLlmAdapter(
+          key,
+          env.KAIRO_NIM_MODEL?.trim() || DEFAULT_NIM_MODEL,
+          baseUrl
+        ),
+        embedding: new NvidiaNimEmbeddingAdapter(
+          key,
+          env.KAIRO_NIM_EMBED_MODEL?.trim() || DEFAULT_NIM_EMBED_MODEL,
+          baseUrl
+        ),
+      };
+    }
   }
 }
 

@@ -38,7 +38,7 @@ Kairo is a production-oriented **RAG-AI Agent chatbot boilerplate** built as a T
 | **Grounded RAG + Citations** | Chunking, vector retrieval, confidence thresholds (`minConfidence`), and structured SSE citation events (`meta`, `step`, `delta`, `citations`, `done`, `error`). |
 | **Enterprise RBAC & ACLs** | Server-side constant-time SHA-256 token verification (`KAIRO_STAFF_TOKEN`, `KAIRO_ADMIN_TOKEN`) and per-document `visibility` (`public`, `internal`, `restricted`) + `allowedRoles` filtering. |
 | **Defense-in-Depth Security** | PHI redaction (SSN, MRN, phone, email, DOB) before embedding/prompting, output leakage guard, emergency red-flag triage, and iterative HTML entity-decoding XSS sanitization. |
-| **Multi-Provider Ready** | Pluggable LLM and embedding adapters (`openai`, `anthropic`, `gemini`, and local/offline fallback) behind a unified `@kairo/server` Hono API. |
+| **Multi-Provider Ready** | Pluggable LLM and embedding adapters (`openai`, `anthropic`, `gemini`, `ollama`, `nvidia-nim`, and local/offline `mock` fallback) behind a unified `@kairo/server` Hono API. |
 
 ---
 
@@ -187,7 +187,7 @@ Base path: `/api/v1` (default server port `8787`, auto-seeds default Kairo docs 
 
 ## Local Development & Testing
 
-1. Copy `.env.example` to `.env` (or export environment variables in your shell) and configure your LLM provider keys along with `KAIRO_STAFF_TOKEN` / `KAIRO_ADMIN_TOKEN`.
+1. Copy `.env.example` to `.env` (or export environment variables in your shell) and configure your LLM provider keys (for example `NVIDIA_API_KEY`, `KAIRO_NIM_MODEL=meta/llama-3.3-70b-instruct`, and `KAIRO_NIM_EMBED_MODEL=nvidia/llama-3.2-nv-embedqa-1b-v1` when using `KAIRO_DEFAULT_PROVIDER=nvidia-nim`) along with `KAIRO_STAFF_TOKEN` / `KAIRO_ADMIN_TOKEN`.
 2. Install dependencies and run the dev servers or verification suite (Windows PowerShell):
 
 ```powershell

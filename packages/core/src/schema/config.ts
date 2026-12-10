@@ -7,6 +7,7 @@ export const ModelProviderSchema = z.enum([
   'anthropic',
   'gemini',
   'ollama',
+  'nvidia-nim',
   'mock',
 ]);
 export type ModelProvider = z.infer<typeof ModelProviderSchema>;

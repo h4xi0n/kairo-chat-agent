@@ -94,6 +94,10 @@ KAIRO_ADMIN_TOKEN=${ADMIN_TOKEN}
 # KAIRO_ANTHROPIC_MODEL=claude-3-7-sonnet-20250219
 # GEMINI_API_KEY=
 # KAIRO_GEMINI_MODEL=gemini-2.5-flash
+# NVIDIA_API_KEY=
+# KAIRO_NIM_BASE_URL=https://integrate.api.nvidia.com/v1
+# KAIRO_NIM_MODEL=meta/llama-3.3-70b-instruct
+# KAIRO_NIM_EMBED_MODEL=nvidia/llama-3.2-nv-embedqa-1b-v1
 EOF
 
   chown root:root "${ENV_FILE}"
