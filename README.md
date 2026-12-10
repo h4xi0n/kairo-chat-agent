@@ -187,7 +187,7 @@ Base path: `/api/v1` (default server port `8787`, auto-seeds default Kairo docs 
 
 ## Local Development & Testing
 
-1. Copy `.env.example` to `.env` (or export environment variables in your shell) and configure your LLM provider keys (for example `NVIDIA_API_KEY`, `KAIRO_NIM_MODEL=meta/llama-3.3-70b-instruct`, and `KAIRO_NIM_EMBED_MODEL=nvidia/llama-3.2-nv-embedqa-1b-v1` when using `KAIRO_DEFAULT_PROVIDER=nvidia-nim`) along with `KAIRO_STAFF_TOKEN` / `KAIRO_ADMIN_TOKEN`.
+1. Copy `.env.example` to `.env` (or export environment variables in your shell) and configure your LLM provider keys (for example `NVIDIA_API_KEY`, `KAIRO_NIM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b`, and `KAIRO_NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b` when using `KAIRO_DEFAULT_PROVIDER=nvidia-nim`) along with `KAIRO_STAFF_TOKEN` / `KAIRO_ADMIN_TOKEN`.
 2. Install dependencies and run the dev servers or verification suite (Windows PowerShell):
 
 ```powershell

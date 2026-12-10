@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { KairoTelemetryEvent, ThemeMode } from '@kairo/core';
+import type { KairoTelemetryEvent, ModelProvider, ThemeMode } from '@kairo/core';
 import { Navbar } from './components/Navbar.js';
 import { Hero } from './components/Hero.js';
 import { FeatureGrid } from './components/FeatureGrid.js';
@@ -16,6 +16,7 @@ export interface AppProps {
 export function App({ onTelemetry }: AppProps) {
   const [theme, setTheme] = useState<Exclude<ThemeMode, 'system'>>('dark');
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
+  const [modelProvider, setModelProvider] = useState<ModelProvider>('mock');
   const [replayActive, setReplayActive] = useState<boolean>(false);
   const [replayReason, setReplayReason] = useState<string | null>(null);
   const [forceReplay, setForceReplay] = useState<boolean>(false);
@@ -41,7 +42,9 @@ export function App({ onTelemetry }: AppProps) {
     const controller = new AbortController();
     void apiClient.checkBackendHealth(controller.signal).then((health) => {
       if (controller.signal.aborted) return;
-      setBackendOnline(Boolean(health?.ok));
+      const isOnline = Boolean(health?.ok);
+      setBackendOnline(isOnline);
+      setModelProvider(isOnline && health?.provider ? health.provider : 'mock');
     });
     return () => controller.abort();
   }, [apiClient]);
@@ -78,6 +81,9 @@ export function App({ onTelemetry }: AppProps) {
     [onTelemetry]
   );
 
+  const activeProvider: ModelProvider =
+    backendOnline && !replayActive && !forceReplay ? modelProvider : 'mock';
+
   return (
     <div className="landing-shell" data-theme={theme} data-testid="kairo-landing-root">
       <a href="#main-content" className="landing-skip-link">
@@ -94,6 +100,7 @@ export function App({ onTelemetry }: AppProps) {
         <LiveDemoSection
           theme={theme}
           apiClient={apiClient}
+          modelProvider={activeProvider}
           replayActive={replayActive}
           replayReason={replayReason}
           forceReplay={forceReplay}

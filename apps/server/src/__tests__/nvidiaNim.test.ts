@@ -4,6 +4,7 @@ import {
   DEFAULT_NIM_BASE_URL,
   DEFAULT_NIM_EMBED_MODEL,
   DEFAULT_NIM_MODEL,
+  FallbackEmbeddingAdapter,
   NvidiaNimEmbeddingAdapter,
   NvidiaNimLlmAdapter,
   ProviderUpstreamError,
@@ -71,9 +72,11 @@ describe('NVIDIA NIM provider (NIM-01)', () => {
     });
     const resolved = resolver('nvidia-nim');
 
+    expect(DEFAULT_NIM_MODEL).toBe('nvidia/nemotron-3.5-lightning-30b-a3b');
+    expect(DEFAULT_NIM_EMBED_MODEL).toBe('nvidia/nemotron-3.5-embed-1b');
     expect(resolved.provider).toBe('nvidia-nim');
     expect(resolved.llm).toBeInstanceOf(NvidiaNimLlmAdapter);
-    expect(resolved.embedding).toBeInstanceOf(NvidiaNimEmbeddingAdapter);
+    expect(resolved.embedding).toBeInstanceOf(FallbackEmbeddingAdapter);
 
     const tokens: string[] = [];
     for await (const delta of resolved.llm.streamChat({
@@ -103,7 +106,7 @@ describe('NVIDIA NIM provider (NIM-01)', () => {
   });
 
   it('embeds texts via /embeddings with input_type query or passage and custom overrides', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
       new Response(
         JSON.stringify({
           data: [
@@ -122,18 +125,28 @@ describe('NVIDIA NIM provider (NIM-01)', () => {
       KAIRO_NIM_EMBED_MODEL: 'nvidia/custom-embed',
     });
     const resolved = resolver('nvidia-nim');
-    const embedAdapter = resolved.embedding as NvidiaNimEmbeddingAdapter;
 
-    expect(await embedAdapter.embed([])).toEqual([]);
+    expect(await resolved.embedding.embed([])).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
 
-    const vectors = await embedAdapter.embed(['first', 'second'], 'passage');
-    expect(vectors).toEqual([
+    const queryVectors = await resolved.embedding.embed(['first', 'second']);
+    expect(queryVectors).toEqual([
       [0.1, 0.2],
       [0.3, 0.4],
     ]);
 
-    const [url, init] = fetchMock.mock.calls[0]!;
+    const directEmbedder = new NvidiaNimEmbeddingAdapter(
+      'nvapi-test-key',
+      'nvidia/custom-embed',
+      'https://custom-nim.example.com/v1/'
+    );
+    const passageVectors = await directEmbedder.embed(['first', 'second'], 'passage');
+    expect(passageVectors).toEqual([
+      [0.1, 0.2],
+      [0.3, 0.4],
+    ]);
+
+    const [url, init] = fetchMock.mock.calls[1]!;
     expect(url).toBe('https://custom-nim.example.com/v1/embeddings');
     expect(init?.headers).toEqual({
       'Content-Type': 'application/json',
@@ -144,6 +157,36 @@ describe('NVIDIA NIM provider (NIM-01)', () => {
       input: ['first', 'second'],
       input_type: 'passage',
     });
+  });
+
+  it('falls back to MockEmbeddingAdapter on 403/404/410 and rethrows other upstream errors', async () => {
+    for (const status of [403, 404, 410]) {
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response('unavailable', { status }));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const resolver = createProviderResolver({
+        NVIDIA_API_KEY: 'nvapi-test-key',
+      });
+      const resolved = resolver('nvidia-nim');
+
+      const vectors = await resolved.embedding.embed(['fallback test']);
+      expect(vectors).toHaveLength(1);
+      expect(vectors[0]!.length).toBeGreaterThan(0);
+    }
+
+    const rateLimitMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response('rate limited', { status: 429 }));
+    vi.stubGlobal('fetch', rateLimitMock);
+
+    const resolver = createProviderResolver({
+      NVIDIA_API_KEY: 'nvapi-test-key',
+    });
+    await expect(resolver('nvidia-nim').embedding.embed(['hello'])).rejects.toBeInstanceOf(
+      ProviderUpstreamError
+    );
   });
 
   it('throws ProviderUpstreamError when NVIDIA NIM returns an error status', async () => {

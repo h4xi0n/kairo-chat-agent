@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { KairoChat } from '@kairo/react';
-import type { KairoTelemetryEvent, ThemeMode } from '@kairo/core';
+import type { KairoTelemetryEvent, ModelProvider, ThemeMode } from '@kairo/core';
 import type { DemoFallbackApiClient } from '../data/demoReplay.js';
 
 export type PreviewFrameMode = 'desktop' | 'mobile';
@@ -8,6 +8,7 @@ export type PreviewFrameMode = 'desktop' | 'mobile';
 export interface LiveDemoSectionProps {
   theme: Exclude<ThemeMode, 'system'>;
   apiClient: DemoFallbackApiClient;
+  modelProvider?: ModelProvider;
   replayActive: boolean;
   replayReason: string | null;
   onToggleForceReplay: () => void;
@@ -18,6 +19,7 @@ export interface LiveDemoSectionProps {
 export function LiveDemoSection({
   theme,
   apiClient,
+  modelProvider = 'mock',
   replayActive,
   replayReason,
   onToggleForceReplay,
@@ -30,7 +32,7 @@ export function LiveDemoSection({
     () => ({
       agentName: 'Kairo',
       apiBaseUrl: '/api/v1',
-      modelProvider: 'mock' as const,
+      modelProvider,
       theme,
       welcomeMessage:
         'Ask anything about Kairo RAG, RBAC/ACL security, webhook retries, or SDK integration.',
@@ -46,7 +48,7 @@ export function LiveDemoSection({
       ],
       onTelemetry,
     }),
-    [theme, onTelemetry]
+    [theme, modelProvider, onTelemetry]
   );
 
   return (

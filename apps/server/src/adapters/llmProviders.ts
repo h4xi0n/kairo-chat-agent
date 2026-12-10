@@ -329,8 +329,8 @@ export class OllamaEmbeddingAdapter implements EmbeddingAdapter {
 }
 
 export const DEFAULT_NIM_BASE_URL = 'https://integrate.api.nvidia.com/v1';
-export const DEFAULT_NIM_MODEL = 'meta/llama-3.3-70b-instruct';
-export const DEFAULT_NIM_EMBED_MODEL = 'nvidia/llama-3.2-nv-embedqa-1b-v1';
+export const DEFAULT_NIM_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+export const DEFAULT_NIM_EMBED_MODEL = 'nvidia/nemotron-3.5-embed-1b';
 
 export class NvidiaNimLlmAdapter implements LLMProviderAdapter {
   private readonly normalizedBaseUrl: string;
@@ -425,6 +425,35 @@ export class NvidiaNimEmbeddingAdapter implements EmbeddingAdapter {
   }
 }
 
+const EMBEDDING_FALLBACK_STATUSES = new Set([403, 404, 410]);
+
+/**
+ * Wraps a cloud EmbeddingAdapter and falls back to MockEmbeddingAdapter when
+ * the upstream endpoint returns 403/404/410 (e.g., key lacks embedding scope
+ * or an embedding model is unavailable/EOL).
+ */
+export class FallbackEmbeddingAdapter implements EmbeddingAdapter {
+  constructor(
+    private readonly primary: EmbeddingAdapter,
+    private readonly fallback: EmbeddingAdapter = new MockEmbeddingAdapter()
+  ) {}
+
+  async embed(texts: string[]): Promise<number[][]> {
+    if (texts.length === 0) return [];
+    try {
+      return await this.primary.embed(texts);
+    } catch (error) {
+      if (
+        error instanceof ProviderUpstreamError &&
+        EMBEDDING_FALLBACK_STATUSES.has(error.status)
+      ) {
+        return this.fallback.embed(texts);
+      }
+      throw error;
+    }
+  }
+}
+
 export interface ServerEnvConfig {
   KAIRO_DEFAULT_PROVIDER?: string;
   KAIRO_FALLBACK_PROVIDER?: string;
@@ -482,7 +511,7 @@ function buildAdapterForProvider(
       if (!key) return null;
       return {
         llm: new OpenAIAdapter(key, env.KAIRO_OPENAI_MODEL || 'gpt-4o-mini'),
-        embedding: new OpenAIEmbeddingAdapter(key),
+        embedding: new FallbackEmbeddingAdapter(new OpenAIEmbeddingAdapter(key)),
       };
     }
     case 'anthropic': {
@@ -499,7 +528,7 @@ function buildAdapterForProvider(
       if (!key) return null;
       return {
         llm: new GeminiAdapter(key, env.KAIRO_GEMINI_MODEL || 'gemini-2.5-flash'),
-        embedding: new GeminiEmbeddingAdapter(key),
+        embedding: new FallbackEmbeddingAdapter(new GeminiEmbeddingAdapter(key)),
       };
     }
     case 'ollama':
@@ -520,10 +549,12 @@ function buildAdapterForProvider(
           env.KAIRO_NIM_MODEL?.trim() || DEFAULT_NIM_MODEL,
           baseUrl
         ),
-        embedding: new NvidiaNimEmbeddingAdapter(
-          key,
-          env.KAIRO_NIM_EMBED_MODEL?.trim() || DEFAULT_NIM_EMBED_MODEL,
-          baseUrl
+        embedding: new FallbackEmbeddingAdapter(
+          new NvidiaNimEmbeddingAdapter(
+            key,
+            env.KAIRO_NIM_EMBED_MODEL?.trim() || DEFAULT_NIM_EMBED_MODEL,
+            baseUrl
+          )
         ),
       };
     }

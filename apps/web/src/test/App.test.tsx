@@ -180,4 +180,58 @@ describe('@kairo/web Marketing & Playground', () => {
       data: { finishReason: 'stop' },
     });
   });
+
+  it('uses active provider from /api/v1/health in LiveDemoSection chat requests', async () => {
+    const user = userEvent.setup();
+    const capturedBodies: Array<Record<string, unknown>> = [];
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/health')) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            provider: 'nvidia-nim',
+            indexedDocs: 2,
+            indexedChunks: 4,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.includes('/chat/stream')) {
+        capturedBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(
+              encoder.encode('event: token\ndata: {"delta":"NIM response"}\n\n')
+            );
+            controller.enqueue(
+              encoder.encode('event: done\ndata: {"finishReason":"stop"}\n\n')
+            );
+            controller.close();
+          },
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      }
+      return new Response(JSON.stringify({ ok: false }), { status: 404 });
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith('/api/v1/health', expect.anything());
+    });
+
+    const input = screen.getByLabelText('Message input');
+    await user.type(input, 'Hello NIM{enter}');
+
+    await waitFor(() => {
+      expect(capturedBodies).toHaveLength(1);
+    });
+    expect(capturedBodies[0]?.provider).toBe('nvidia-nim');
+  });
 });
