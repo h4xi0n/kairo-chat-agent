@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+**/dist
+.git
+.github
+.ai
+data
+*.log
+.env
+.env.*
+!.env.example
+playwright-report
+test-results

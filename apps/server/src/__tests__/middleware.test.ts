@@ -100,4 +100,29 @@ describe('Middleware: rateLimit & timeout (#11)', () => {
     expect(rawSse).toContain('event: done');
     expect(rawSse).toContain('"finishReason":"aborted"');
   });
+
+  it('defaults CORS to * and restricts origins when KAIRO_CORS_ORIGINS is set', async () => {
+    const defaultApp = createApp().app;
+    const defaultRes = await defaultApp.request('/api/v1/health', {
+      headers: { Origin: 'https://any-origin.example.com' },
+    });
+    expect(defaultRes.status).toBe(200);
+    expect(defaultRes.headers.get('access-control-allow-origin')).toBe('*');
+
+    const restrictedApp = createApp({
+      env: { KAIRO_CORS_ORIGINS: 'https://kairo.example.com, https://app.kairo.local' },
+    }).app;
+
+    const allowedRes = await restrictedApp.request('/api/v1/health', {
+      headers: { Origin: 'https://app.kairo.local' },
+    });
+    expect(allowedRes.status).toBe(200);
+    expect(allowedRes.headers.get('access-control-allow-origin')).toBe('https://app.kairo.local');
+
+    const deniedRes = await restrictedApp.request('/api/v1/health', {
+      headers: { Origin: 'https://evil.example.com' },
+    });
+    expect(deniedRes.status).toBe(200);
+    expect(deniedRes.headers.get('access-control-allow-origin')).toBeNull();
+  });
 });

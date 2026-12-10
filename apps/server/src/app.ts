@@ -34,6 +34,18 @@ export interface KairoServerApp {
   ragAgentService: RagAgentService;
 }
 
+function resolveCorsOrigin(rawOrigins: string | undefined): string | string[] {
+  const trimmed = rawOrigins?.trim();
+  if (!trimmed || trimmed === '*') {
+    return '*';
+  }
+  const origins = trimmed
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  return origins.length > 0 ? origins : '*';
+}
+
 export function createApp(options: CreateAppOptions = {}): KairoServerApp {
   const env = options.env ?? process.env;
   const vectorStore = options.vectorStore ?? new JsonVectorStoreAdapter();
@@ -59,7 +71,7 @@ export function createApp(options: CreateAppOptions = {}): KairoServerApp {
   app.use(
     '/api/*',
     cors({
-      origin: '*',
+      origin: resolveCorsOrigin(env.KAIRO_CORS_ORIGINS),
       allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization', 'X-Kairo-Auth-Token'],
     })

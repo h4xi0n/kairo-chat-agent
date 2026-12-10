@@ -332,6 +332,7 @@ export interface ServerEnvConfig {
   KAIRO_DEFAULT_PROVIDER?: string;
   KAIRO_FALLBACK_PROVIDER?: string;
   KAIRO_DOMAIN_PRESET?: DomainPreset;
+  KAIRO_CORS_ORIGINS?: string;
   KAIRO_STAFF_TOKEN?: string;
   KAIRO_ADMIN_TOKEN?: string;
   OPENAI_API_KEY?: string;

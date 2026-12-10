@@ -1,0 +1,19 @@
+# Kairo All-in-One Caddyfile
+# Replace :80 with your domain (e.g., kairo.example.com) for automatic Let's Encrypt HTTPS.
+:80 {
+	encode gzip zstd
+
+	# Proxy API requests and SSE chat streams to @kairo/server
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8787 {
+			flush_interval -1
+		}
+	}
+
+	# Serve static @kairo/web SPA bundle with client-side routing fallback
+	handle {
+		root * /opt/kairo/apps/web/dist
+		try_files {path} /index.html
+		file_server
+	}
+}
