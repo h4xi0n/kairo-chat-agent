@@ -1,0 +1,31 @@
+﻿# Multi-agent local context (not in VCS)
+.ai/
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Test & coverage outputs
+coverage/
+playwright-report/
+test-results/
+
+# Runtime server data (SQLite DB, uploads, etc.)
+apps/server/data/
+
+# Logs
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db

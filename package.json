@@ -1,0 +1,21 @@
+{
+  "name": "kairo-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "pnpm.cmd -r build",
+    "typecheck": "pnpm.cmd -r typecheck",
+    "test": "pnpm.cmd -r test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

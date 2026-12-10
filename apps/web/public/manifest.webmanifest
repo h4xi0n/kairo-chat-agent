@@ -1,0 +1,17 @@
+{
+  "name": "Kairo — Grounded RAG AI Agent",
+  "short_name": "Kairo",
+  "description": "Grounded intelligence, dropped into any app in minutes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
