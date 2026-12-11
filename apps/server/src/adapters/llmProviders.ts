@@ -357,6 +357,9 @@ export class NvidiaNimLlmAdapter implements LLMProviderAdapter {
       body: JSON.stringify({
         model: this.model,
         stream: true,
+        temperature: 0.2,
+        max_tokens: 2048,
+        chat_template_kwargs: { enable_thinking: false },
         messages: [
           { role: 'system', content: params.systemPrompt },
           ...params.messages.map((m) => ({ role: m.role, content: m.content })),
