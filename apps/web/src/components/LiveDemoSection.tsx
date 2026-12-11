@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { KairoChat } from '@kairo/react';
 import type { KairoTelemetryEvent, ModelProvider, ThemeMode } from '@kairo/core';
 import type { DemoFallbackApiClient } from '../data/demoReplay.js';
@@ -27,6 +27,51 @@ export function LiveDemoSection({
   onTelemetry,
 }: LiveDemoSectionProps) {
   const [previewMode, setPreviewMode] = useState<PreviewFrameMode>('desktop');
+  const playgroundFrameRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const frame = playgroundFrameRef.current;
+    if (!frame) return;
+
+    // Trap vertical wheel events inside the playground frame because CSS overscroll-behavior-y
+    // does not stop page scrolling over non-overflowing panes. Inner scrollable containers
+    // consume wheel input until they reach a boundary (with 1px subpixel tolerance).
+    const handleWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0 || event.ctrlKey || event.metaKey) return;
+
+      let node: HTMLElement | null =
+        event.target instanceof HTMLElement
+          ? event.target
+          : event.target instanceof Node
+            ? event.target.parentElement
+            : null;
+
+      while (node && node !== frame) {
+        const overflowY = window.getComputedStyle(node).overflowY;
+        const isScrollable = overflowY === 'auto' || overflowY === 'scroll';
+
+        if (isScrollable && node.scrollHeight > node.clientHeight) {
+          const canScrollUp = event.deltaY < 0 && node.scrollTop > 0;
+          const canScrollDown =
+            event.deltaY > 0 &&
+            node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+          if (canScrollUp || canScrollDown) {
+            return;
+          }
+          event.preventDefault();
+          return;
+        }
+        node = node.parentElement;
+      }
+
+      event.preventDefault();
+    };
+
+    frame.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      frame.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
 
   const chatConfig = useMemo(
     () => ({
@@ -119,6 +164,7 @@ export function LiveDemoSection({
         ) : null}
 
         <div
+          ref={playgroundFrameRef}
           className={
             previewMode === 'mobile'
               ? 'playground-frame playground-frame--mobile'

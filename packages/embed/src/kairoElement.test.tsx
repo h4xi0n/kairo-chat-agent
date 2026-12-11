@@ -151,4 +151,11 @@ describe('#15 @kairo/embed <kairo-chat> & Kairo.init()', () => {
     });
     expect(host.querySelector('kairo-chat')).toBeNull();
   });
+
+  it('includes scroll containment rules and system theme tokens in synced KAIRO_ALL_CSS', () => {
+    expect(KAIRO_ALL_CSS).toContain('overscroll-behavior-y: contain');
+    expect(KAIRO_ALL_CSS).toContain('min-height: 0');
+    expect(KAIRO_ALL_CSS).toContain("data-kairo-theme='system'");
+    expect(KAIRO_ALL_CSS).toContain('@media (prefers-color-scheme: dark)');
+  });
 });

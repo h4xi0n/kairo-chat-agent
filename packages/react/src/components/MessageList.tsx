@@ -20,14 +20,32 @@ export function MessageList({
   onRetry,
 }: MessageListProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
+  const prevLastUserMessageIdRef = useRef<string | undefined>(undefined);
 
   const lastMessage = messages[messages.length - 1];
   const isStreaming = lastMessage?.status === 'streaming';
   const latestErrorId = [...messages]
     .reverse()
     .find((m) => m.role === 'assistant' && m.status === 'error')?.id;
+
+  // Re-engage auto-scroll when the thread resets or a new user turn is submitted
+  // so assistant token updates don't override a user who scrolled up mid-stream.
+  let lastUserMessageId: string | undefined;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i]?.role === 'user') {
+      lastUserMessageId = messages[i]?.id;
+      break;
+    }
+  }
+
+  if (messages.length === 0) {
+    isNearBottomRef.current = true;
+    prevLastUserMessageIdRef.current = undefined;
+  } else if (lastUserMessageId !== prevLastUserMessageIdRef.current) {
+    prevLastUserMessageIdRef.current = lastUserMessageId;
+    isNearBottomRef.current = true;
+  }
 
   const handleScroll = () => {
     const el = scrollContainerRef.current;
@@ -37,15 +55,27 @@ export function MessageList({
   };
 
   useEffect(() => {
-    if (!isNearBottomRef.current) return;
+    // Skip initial empty mount and scroll only the internal message container
+    // so <KairoChat /> never scrolls ancestor/document containers.
+    if (messages.length === 0 || !isNearBottomRef.current) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    bottomRef.current?.scrollIntoView?.({
-      behavior: isStreaming || prefersReducedMotion ? 'auto' : 'smooth',
-      block: 'end',
-    });
+    const behavior: ScrollBehavior =
+      isStreaming || prefersReducedMotion ? 'auto' : 'smooth';
+
+    if (typeof container.scrollTo === 'function') {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior,
+      });
+    } else {
+      container.scrollTop = container.scrollHeight;
+    }
   }, [messages.length, lastMessage?.content, isStreaming]);
 
   return (
@@ -55,6 +85,7 @@ export function MessageList({
       className="kairo-messages"
       role="log"
       aria-label="Conversation"
+      tabIndex={0}
       data-testid="kairo-message-list"
     >
       {isStreaming ? (
@@ -99,7 +130,6 @@ export function MessageList({
             }
           />
         ))}
-        <div ref={bottomRef} />
       </div>
     </div>
   );

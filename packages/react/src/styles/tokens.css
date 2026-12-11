@@ -8,7 +8,7 @@
   --kairo-surface: #f8fafc;
   --kairo-surface-elevated: #ffffff;
   --kairo-surface-muted: #f1f5f9;
-  --kairo-border: #cbd5e1;
+  --kairo-border: #718096;
   --kairo-border-subtle: #e2e8f0;
 
   --kairo-text: #0f172a;
@@ -19,8 +19,9 @@
   --kairo-accent-hover: #1e40af;
   --kairo-accent-soft: #eff6ff;
   --kairo-accent-text: #1e40af;
+  --kairo-accent-ring: rgba(37, 99, 235, 0.18);
 
-  --kairo-user-bubble-bg: #1d4ed8;
+  --kairo-user-bubble-bg: linear-gradient(135deg, #1d4ed8 0%, #0e7490 100%);
   --kairo-user-bubble-text: #ffffff;
   --kairo-assistant-bubble-bg: #f8fafc;
   --kairo-assistant-bubble-text: #0f172a;
@@ -33,92 +34,94 @@
   --kairo-danger-soft: #fee2e2;
 
   --kairo-focus-ring: #2563eb;
-  --kairo-backdrop: rgba(15, 23, 42, 0.45);
+  --kairo-backdrop: rgba(15, 23, 42, 0.48);
 
-  --kairo-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --kairo-shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
-  --kairo-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --kairo-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --kairo-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --kairo-shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.14);
 
-  --kairo-radius-sm: 8px;
-  --kairo-radius-md: 12px;
-  --kairo-radius-lg: 16px;
+  --kairo-radius-sm: 10px;
+  --kairo-radius-md: 14px;
+  --kairo-radius-lg: 18px;
   --kairo-radius-full: 9999px;
 }
 
 :host([data-kairo-theme='dark']),
 .kairo-root[data-kairo-theme='dark'] {
-  --kairo-bg: #0b1120;
-  --kairo-surface: #111827;
-  --kairo-surface-elevated: #1e293b;
-  --kairo-surface-muted: #1e293b;
-  --kairo-border: #334155;
-  --kairo-border-subtle: #1e293b;
+  --kairo-bg: #090d16;
+  --kairo-surface: #0f1624;
+  --kairo-surface-elevated: #162032;
+  --kairo-surface-muted: #1b273b;
+  --kairo-border: #64748b;
+  --kairo-border-subtle: #1c283d;
 
   --kairo-text: #f8fafc;
   --kairo-text-muted: #cbd5e1;
   --kairo-text-inverse: #ffffff;
 
   --kairo-accent: #2563eb;
-  --kairo-accent-hover: #3b82f6;
-  --kairo-accent-soft: #172554;
+  --kairo-accent-hover: #1d4ed8;
+  --kairo-accent-soft: rgba(37, 99, 235, 0.18);
   --kairo-accent-text: #93c5fd;
+  --kairo-accent-ring: rgba(59, 130, 246, 0.28);
 
-  --kairo-user-bubble-bg: #2563eb;
+  --kairo-user-bubble-bg: linear-gradient(135deg, #2563eb 0%, #0e7490 100%);
   --kairo-user-bubble-text: #ffffff;
-  --kairo-assistant-bubble-bg: #111827;
+  --kairo-assistant-bubble-bg: #11192a;
   --kairo-assistant-bubble-text: #f8fafc;
 
   --kairo-success: #4ade80;
-  --kairo-success-soft: #052e16;
+  --kairo-success-soft: rgba(21, 128, 61, 0.24);
   --kairo-warning: #facc15;
-  --kairo-warning-soft: #422006;
+  --kairo-warning-soft: rgba(161, 98, 7, 0.26);
   --kairo-danger: #f87171;
-  --kairo-danger-soft: #450a0a;
+  --kairo-danger-soft: rgba(185, 28, 28, 0.24);
 
   --kairo-focus-ring: #60a5fa;
-  --kairo-backdrop: rgba(2, 6, 23, 0.68);
+  --kairo-backdrop: rgba(2, 6, 23, 0.72);
 
-  --kairo-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --kairo-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
-  --kairo-shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.6);
+  --kairo-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --kairo-shadow-md: 0 8px 26px rgba(0, 0, 0, 0.48);
+  --kairo-shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.65);
 }
 
 @media (prefers-color-scheme: dark) {
   :host([data-kairo-theme='system']),
   .kairo-root[data-kairo-theme='system'] {
-    --kairo-bg: #0b1120;
-    --kairo-surface: #111827;
-    --kairo-surface-elevated: #1e293b;
-    --kairo-surface-muted: #1e293b;
-    --kairo-border: #334155;
-    --kairo-border-subtle: #1e293b;
+    --kairo-bg: #090d16;
+    --kairo-surface: #0f1624;
+    --kairo-surface-elevated: #162032;
+    --kairo-surface-muted: #1b273b;
+    --kairo-border: #64748b;
+    --kairo-border-subtle: #1c283d;
 
     --kairo-text: #f8fafc;
     --kairo-text-muted: #cbd5e1;
     --kairo-text-inverse: #ffffff;
 
     --kairo-accent: #2563eb;
-    --kairo-accent-hover: #3b82f6;
-    --kairo-accent-soft: #172554;
+    --kairo-accent-hover: #1d4ed8;
+    --kairo-accent-soft: rgba(37, 99, 235, 0.18);
     --kairo-accent-text: #93c5fd;
+    --kairo-accent-ring: rgba(59, 130, 246, 0.28);
 
-    --kairo-user-bubble-bg: #2563eb;
+    --kairo-user-bubble-bg: linear-gradient(135deg, #2563eb 0%, #0e7490 100%);
     --kairo-user-bubble-text: #ffffff;
-    --kairo-assistant-bubble-bg: #111827;
+    --kairo-assistant-bubble-bg: #11192a;
     --kairo-assistant-bubble-text: #f8fafc;
 
     --kairo-success: #4ade80;
-    --kairo-success-soft: #052e16;
+    --kairo-success-soft: rgba(21, 128, 61, 0.24);
     --kairo-warning: #facc15;
-    --kairo-warning-soft: #422006;
+    --kairo-warning-soft: rgba(161, 98, 7, 0.26);
     --kairo-danger: #f87171;
-    --kairo-danger-soft: #450a0a;
+    --kairo-danger-soft: rgba(185, 28, 28, 0.24);
 
     --kairo-focus-ring: #60a5fa;
-    --kairo-backdrop: rgba(2, 6, 23, 0.68);
+    --kairo-backdrop: rgba(2, 6, 23, 0.72);
 
-    --kairo-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --kairo-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
-    --kairo-shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.6);
+    --kairo-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --kairo-shadow-md: 0 8px 26px rgba(0, 0, 0, 0.48);
+    --kairo-shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.65);
   }
 }

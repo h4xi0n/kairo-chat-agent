@@ -8,6 +8,7 @@ import {
   type SSEEvent,
 } from '@kairo/core';
 import { KairoChat } from './KairoChat.js';
+import { MessageList } from './MessageList.js';
 
 function createMockStreamClient(events: SSEEvent[]): KairoApiClient {
   const client = new KairoApiClient({ fetchImpl: vi.fn() });
@@ -122,5 +123,162 @@ describe('#13 Streaming, Citations & Sanitization', () => {
         citation_index: 1,
       })
     );
+  });
+
+  it('skips auto-scroll on initial empty mount and never calls scrollIntoView', () => {
+    const scrollIntoViewSpy = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoViewSpy,
+    });
+
+    render(
+      <MessageList
+        messages={[]}
+        welcomeMessage="Welcome"
+        starterPrompts={['Starter 1']}
+        onSelectStarterPrompt={vi.fn()}
+        onOpenCitation={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+
+    const list = screen.getByTestId('kairo-message-list');
+    expect(list).toBeInTheDocument();
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+  });
+
+  it('scrolls only scrollContainerRef when near bottom and pauses when scrolled up', () => {
+    const scrollIntoViewSpy = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoViewSpy,
+    });
+
+    const baseMessage = {
+      id: 'm1',
+      role: 'assistant' as const,
+      content: 'First chunk',
+      createdAt: '2026-12-11T00:00:00.000Z',
+      status: 'streaming' as const,
+    };
+
+    const { rerender } = render(
+      <MessageList
+        messages={[]}
+        onSelectStarterPrompt={vi.fn()}
+        onOpenCitation={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+
+    const list = screen.getByTestId('kairo-message-list');
+    const scrollToSpy = vi.fn();
+    let currentScrollTop = 520;
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => 1000 });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, get: () => 480 });
+    Object.defineProperty(list, 'scrollTop', {
+      configurable: true,
+      get: () => currentScrollTop,
+      set: (v: number) => {
+        currentScrollTop = v;
+      },
+    });
+    Object.defineProperty(list, 'scrollTo', {
+      configurable: true,
+      value: scrollToSpy,
+    });
+
+    // Near bottom (distanceFromBottom = 1000 - 520 - 480 = 0 <= 80)
+    rerender(
+      <MessageList
+        messages={[baseMessage]}
+        onSelectStarterPrompt={vi.fn()}
+        onOpenCitation={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      top: 1000,
+      behavior: 'auto',
+    });
+
+    // Simulate user scrolling up (distanceFromBottom = 1000 - 100 - 480 = 420 > 80)
+    scrollToSpy.mockClear();
+    currentScrollTop = 100;
+    fireEvent.scroll(list);
+
+    rerender(
+      <MessageList
+        messages={[{ ...baseMessage, content: 'First chunk + more tokens' }]}
+        onSelectStarterPrompt={vi.fn()}
+        onOpenCitation={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+
+    expect(scrollToSpy).not.toHaveBeenCalled();
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+    // Appending a new user turn (e.g. [user, assistant]) resets auto-scroll to bottom
+    const userTurn = {
+      id: 'u2',
+      role: 'user' as const,
+      content: 'Follow-up question',
+      createdAt: '2026-12-11T00:01:00.000Z',
+      status: 'complete' as const,
+    };
+    const assistantTurn = {
+      id: 'm2',
+      role: 'assistant' as const,
+      content: '',
+      createdAt: '2026-12-11T00:01:01.000Z',
+      status: 'streaming' as const,
+    };
+    rerender(
+      <MessageList
+        messages={[
+          { ...baseMessage, content: 'First chunk + more tokens', status: 'complete' },
+          userTurn,
+          assistantTurn,
+        ]}
+        onSelectStarterPrompt={vi.fn()}
+        onOpenCitation={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      top: 1000,
+      behavior: 'auto',
+    });
+
+    // Clearing messages resets auto-scroll for the next conversation
+    scrollToSpy.mockClear();
+    currentScrollTop = 100;
+    fireEvent.scroll(list);
+    rerender(
+      <MessageList
+        messages={[]}
+        onSelectStarterPrompt={vi.fn()}
+        onOpenCitation={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+    rerender(
+      <MessageList
+        messages={[baseMessage]}
+        onSelectStarterPrompt={vi.fn()}
+        onOpenCitation={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      top: 1000,
+      behavior: 'auto',
+    });
   });
 });

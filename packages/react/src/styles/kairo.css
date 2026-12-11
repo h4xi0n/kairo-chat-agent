@@ -15,7 +15,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 520px;
+  min-height: min(520px, calc(100dvh - 96px));
   overflow: hidden;
   border: 1px solid var(--kairo-border-subtle);
   border-radius: var(--kairo-radius-lg);
@@ -48,11 +48,12 @@
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
 }
 
 .kairo-btn:hover:not(:disabled) {
   background: var(--kairo-surface-muted);
+  border-color: var(--kairo-accent);
 }
 
 .kairo-btn:disabled {
@@ -64,10 +65,12 @@
   background: var(--kairo-accent);
   border-color: var(--kairo-accent);
   color: var(--kairo-text-inverse);
+  box-shadow: 0 2px 10px var(--kairo-accent-ring);
 }
 
 .kairo-btn--primary:hover:not(:disabled) {
   background: var(--kairo-accent-hover);
+  border-color: var(--kairo-accent-hover);
 }
 
 .kairo-btn--ghost {
@@ -77,6 +80,7 @@
 
 .kairo-btn--ghost:hover:not(:disabled) {
   background: var(--kairo-surface-muted);
+  border-color: transparent;
 }
 
 .kairo-shell {
@@ -107,6 +111,7 @@
   position: absolute;
   inset: 0;
   background: var(--kairo-backdrop);
+  backdrop-filter: blur(4px);
   z-index: 30;
   display: flex;
 }
@@ -130,7 +135,11 @@
 
 .kairo-sidebar-list {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--kairo-border) transparent;
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -156,6 +165,7 @@
   background: var(--kairo-accent-soft);
   border-color: var(--kairo-accent);
   color: var(--kairo-accent-text);
+  font-weight: 600;
 }
 
 /* Main chat column */
@@ -173,7 +183,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--kairo-border-subtle);
   background: var(--kairo-surface);
   flex-wrap: wrap;
@@ -190,6 +200,7 @@
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--kairo-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -199,7 +210,7 @@
 .kairo-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: var(--kairo-radius-full);
   font-size: 0.75rem;
   font-weight: 600;
@@ -235,7 +246,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   background: var(--kairo-warning-soft);
   color: var(--kairo-warning);
   border-bottom: 1px solid var(--kairo-border);
@@ -246,9 +257,18 @@
 /* Message stream */
 .kairo-messages {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 16px;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--kairo-border) transparent;
+  padding: 20px 16px;
+}
+
+.kairo-messages:focus-visible {
+  outline: 2px solid var(--kairo-focus-ring);
+  outline-offset: -2px;
 }
 
 .kairo-messages-inner {
@@ -256,14 +276,14 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .kairo-welcome {
   background: var(--kairo-surface);
   border: 1px solid var(--kairo-border-subtle);
-  border-radius: var(--kairo-radius-md);
-  padding: 16px;
+  border-radius: var(--kairo-radius-lg);
+  padding: 20px;
   box-shadow: var(--kairo-shadow-sm);
 }
 
@@ -271,7 +291,23 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
+}
+
+.kairo-starter-prompts .kairo-btn {
+  border-radius: var(--kairo-radius-full);
+  background: var(--kairo-surface-elevated);
+  border-color: var(--kairo-border);
+  font-size: 0.8125rem;
+  padding: 6px 14px;
+  text-align: left;
+  height: auto;
+}
+
+.kairo-starter-prompts .kairo-btn:hover:not(:disabled) {
+  background: var(--kairo-accent-soft);
+  border-color: var(--kairo-accent);
+  color: var(--kairo-accent-text);
 }
 
 .kairo-message {
@@ -291,7 +327,7 @@
 
 .kairo-bubble {
   max-width: 92%;
-  padding: 12px 14px;
+  padding: 13px 16px;
   border-radius: var(--kairo-radius-md);
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -301,18 +337,20 @@
 .kairo-bubble--user {
   background: var(--kairo-user-bubble-bg);
   color: var(--kairo-user-bubble-text);
+  border-bottom-right-radius: 4px;
 }
 
 .kairo-bubble--assistant {
   background: var(--kairo-assistant-bubble-bg);
   color: var(--kairo-assistant-bubble-text);
   border: 1px solid var(--kairo-border-subtle);
+  border-bottom-left-radius: 4px;
   width: 100%;
 }
 
 .kairo-markdown {
   font-size: 0.9375rem;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .kairo-markdown p {
@@ -325,7 +363,8 @@
 
 .kairo-markdown pre {
   background: var(--kairo-surface-muted);
-  padding: 10px;
+  border: 1px solid var(--kairo-border-subtle);
+  padding: 12px;
   border-radius: var(--kairo-radius-sm);
   overflow-x: auto;
   font-family: var(--kairo-font-mono);
@@ -336,21 +375,21 @@
   font-family: var(--kairo-font-mono);
   font-size: 0.85em;
   background: var(--kairo-surface-muted);
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: 2px 5px;
+  border-radius: 5px;
 }
 
 .kairo-citations-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .kairo-citation-chip {
   min-width: 48px;
   min-height: 48px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: var(--kairo-radius-full);
   border: 1px solid var(--kairo-accent);
   background: var(--kairo-accent-soft);
@@ -362,6 +401,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
 }
 
 .kairo-citation-chip:hover {
@@ -400,7 +440,7 @@
 
 /* Composer */
 .kairo-composer {
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-top: 1px solid var(--kairo-border-subtle);
   background: var(--kairo-surface);
 }
@@ -410,7 +450,7 @@
   margin: 0 auto;
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 10px;
 }
 
 .kairo-textarea {
@@ -418,14 +458,27 @@
   min-height: 48px;
   max-height: 160px;
   resize: vertical;
-  padding: 12px;
-  border-radius: var(--kairo-radius-sm);
+  overscroll-behavior-y: contain;
+  padding: 12px 14px;
+  border-radius: var(--kairo-radius-md);
   border: 1px solid var(--kairo-border);
   background: var(--kairo-bg);
   color: var(--kairo-text);
   font-family: inherit;
   font-size: 0.9375rem;
   line-height: 1.4;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.kairo-textarea:focus {
+  outline: 2px solid transparent;
+  border-color: var(--kairo-accent);
+  box-shadow: 0 0 0 3px var(--kairo-accent-ring);
+}
+
+.kairo-textarea:focus-visible {
+  outline: 2px solid var(--kairo-focus-ring);
+  outline-offset: 2px;
 }
 
 /* Citation Inspector */
@@ -451,6 +504,7 @@
   box-shadow: var(--kairo-shadow-lg);
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
 .kairo-inspector-mobile {
@@ -467,6 +521,7 @@
   box-shadow: var(--kairo-shadow-lg);
   display: flex;
   flex-direction: column;
+  min-height: 0;
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -489,7 +544,12 @@
 
 .kairo-inspector-body {
   padding: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--kairo-border) transparent;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -500,6 +560,7 @@
   position: absolute;
   inset: 0;
   background: var(--kairo-backdrop);
+  backdrop-filter: blur(4px);
   z-index: 40;
   display: flex;
   align-items: center;
@@ -521,7 +582,11 @@
 
 .kairo-modal-body {
   padding: 16px;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--kairo-border) transparent;
   display: flex;
   flex-direction: column;
   gap: 12px;
